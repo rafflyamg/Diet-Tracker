@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Diet Tracker</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f8f9fb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .app {
+      width: 360px;
+      background: white;
+      border-radius: 16px;
+      border: 1px solid #eee;
+      overflow: hidden;
+    }
+
+    .content {
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 18px;
+      margin-bottom: 5px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 15px;
+    }
+input {
+  width: 100%;
+  height: 44px; /* penting */
+  padding: 0 12px; /* ubah */
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  font-size: 14px;
+  line-height: 44px; /* biar center */
+  box-sizing: border-box;
+}
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      margin-top: 5px;
+      cursor: pointer;
+    }
+
+    .add { background: black; color: white; }
+    .reset { background: transparent; color: #999; }
+
+    .total {
+      margin-top: 15px;
+      font-size: 14px;
+    }
+
+    .total span {
+      font-size: 26px;
+      font-weight: bold;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin-top: 10px;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+
+   li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+  gap: 10px;
+}
+
+.food-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calories {
+  flex-shrink: 0;
+  color: #999;
+}
+
+    /* NAV */
+    .nav {
+      display: flex;
+      border-top: 1px solid #eee;
+    }
+
+    .nav button {
+      flex: 1;
+      padding: 12px;
+      background: white;
+      border: none;
+      font-size: 12px;
+    }
+
+    .nav button.active {
+      font-weight: bold;
+      color: black;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <!-- HOME -->
+  <div id="home" class="content">
+    <h1>Diet Tracker</h1>
+    <div class="subtitle">Track your calories</div>
+
+    <input id="food" placeholder="Food">
+    <input id="calories" type="number" placeholder="Calories">
+
+    <button class="add" onclick="addFood()">Add</button>
+    <button class="reset" onclick="resetAll()">Reset</button>
+
+    <div class="total">
+      Total Calories
+      <span id="total">0</span>
+    </div>
+
+    <ul id="list"></ul>
+  </div>
+
+  <!-- GOALS -->
+  <div id="goals" class="content hidden">
+    <h1>Goals</h1>
+    <div class="subtitle">Set your daily target</div>
+
+    <input id="goalInput" type="number" placeholder="Target calories">
+
+    <button class="add" onclick="saveGoal()">Save Goal</button>
+
+    <div class="total">
+      Your Target
+      <span id="goalDisplay">0</span>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div id="stats" class="content hidden">
+  <h1>Stats</h1>
+  <div class="subtitle">Daily calories</div>
+
+  <ul id="statsList"></ul>
+</div>
+
+  <!-- SETTINGS -->
+  <div id="settings" class="content hidden">
+    <h1>Settings</h1>
+    <div class="subtitle">Coming soon ⚙️</div>
+  </div>
+<div id="calculator" class="content hidden">
+  <h1>Calculator</h1>
+  <div class="subtitle">BMI & daily calories</div>
+
+  <!-- BMI -->
+  <input id="weight" type="number" placeholder="Berat (kg)">
+  <input id="height" type="number" placeholder="Tinggi (cm)">
+
+  <button class="add" onclick="calculateBMI()">Hitung BMI</button>
+
+  <div class="total">
+    BMI Result
+    <span id="bmiResult">-</span>
+  </div>
+
+  <div id="bmiCategory" class="subtitle"></div>
+
+  <!-- TABEL BMI -->
+  <ul>
+    <li><span>Kurus</span><span>< 18.5</span></li>
+    <li><span>Normal</span><span>18.5 - 24.9</span></li>
+    <li><span>Overweight</span><span>25 - 29.9</span></li>
+    <li><span>Obesitas</span><span>30+</span></li>
+  </ul>
+
+  <hr style="margin:15px 0;">
+
+  <!-- GOAL INFO -->
+  <div class="total">
+    Daily Calorie Target
+    <span id="goalDisplayCalc">0</span>
+  </div>
+</div>
+
+  <!-- NAV -->
+  <div class="nav">
+    <button onclick="showPage('home', this)" class="active">Home</button>
+    <button onclick="showPage('goals', this)">Goals</button>
+    <button onclick="showPage('stats', this)">Stats</button>
+    <button onclick="showPage('settings', this)">Settings</button>
+  </div>
+  <button onclick="showPage('calculator', this)">Calc</button>
+
+</div>
+
+<script>
+let total = 0;
+let foods = JSON.parse(localStorage.getItem("foods")) || [];
+let goal = localStorage.getItem("goal") || 0;
+
+// INIT
+foods.forEach(item => {
+  addToUI(item.food, item.calories);
+  total += item.calories;
+});
+document.getElementById("total").innerText = total;
+document.getElementById("goalDisplay").innerText = goal;
+document.getElementById("goalDisplayCalc").innerText = goal;
+
+// NAVIGATION
+function showPage(page, el) {
+  document.querySelectorAll(".content").forEach(c => c.classList.add("hidden"));
+  document.getElementById(page).classList.remove("hidden");
+
+  document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+  el.classList.add("active");
+}
+
+// ADD FOOD
+function addFood() {
+  const food = document.getElementById("food").value;
+  const calories = parseInt(document.getElementById("calories").value);
+
+  if (!food || !calories) return;
+
+  const today = new Date().toISOString().split("T")[0];
+
+  foods.push({ food, calories, date: today });
+  localStorage.setItem("foods", JSON.stringify(foods));
+
+  total += calories;
+  document.getElementById("total").innerText = total;
+
+  addToUI(food, calories);
+
+  document.getElementById("food").value = "";
+  document.getElementById("calories").value = "";
+
+  renderStats(); // 🔥 update stats
+}
+
+function addToUI(food, calories) {
+  const li = document.createElement("li");
+li.innerHTML = `
+  <span class="food-name">${food}</span>
+  <span class="calories">${calories} kcal</span>
+`;
+  document.getElementById("list").appendChild(li);
+}
+// RESET
+function resetAll() {
+  if (confirm("Reset data?")) {
+    total = 0;
+    foods = [];
+
+    localStorage.removeItem("foods");
+
+    document.getElementById("total").innerText = 0;
+    document.getElementById("list").innerHTML = "";
+  }
+}
+
+// GOAL
+function saveGoal() {
+  goal = document.getElementById("goalInput").value;
+  localStorage.setItem("goal", goal);
+  document.getElementById("goalDisplay").innerText = goal;
+  document.getElementById("goalDisplayCalc").innerText = goal;
+}
+
+function renderStats() {
+  const statsList = document.getElementById("statsList");
+  statsList.innerHTML = "";
+
+  const grouped = {};
+
+  foods.forEach(item => {
+    if (!grouped[item.date]) {
+      grouped[item.date] = 0;
+    }
+    grouped[item.date] += item.calories;
+  });
+
+  Object.keys(grouped).reverse().forEach(date => {
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <span>${date}</span>
+      <span>${grouped[date]} kcal</span>
+    `;
+    statsList.appendChild(li);
+  });
+}
+renderStats();
+
+function calculateBMI() {
+  const weight = parseFloat(document.getElementById("weight").value);
+  const height = parseFloat(document.getElementById("height").value) / 100;
+
+  if (!weight || !height) return;
+
+  const bmi = weight / (height * height);
+  const result = bmi.toFixed(1);
+
+  let category = "";
+
+  if (bmi < 18.5) category = "Kurus";
+  else if (bmi < 25) category = "Normal";
+  else if (bmi < 30) category = "Overweight";
+  else category = "Obesitas";
+
+  document.getElementById("bmiResult").innerText = result;
+  document.getElementById("bmiCategory").innerText = category;
+}
+</script>
+
+</body>
+</html>
